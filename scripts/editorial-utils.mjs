@@ -80,6 +80,9 @@ export function pickDailyCard(records,dateToday){
   const latest=[...candidates].sort((a,b)=>b.publishedAt.localeCompare(a.publishedAt))[0];
   return {...latest.dailyCard,affiliateCategory:latest.affiliateCategory,date:latest.publishedAt,slug:latest.article.slug,title:latest.article.title,route:'/blog/'+latest.article.slug+'/'};
 }
+export function buildDraftEnvelope({date,createdAt,brief,envelope,review,routing}){
+  return {status:'draft',date,createdAt,brief,article:envelope.article,dailyCard:envelope.dailyCard,affiliateCategory:envelope.affiliateCategory,review,routing,promptVersion:'acalmo-editorial-v1'};
+}
 export function validateReview(review){return Boolean(review&&Object.keys(review).sort().join('|')==='approved|issues|strengths'&&typeof review.approved==='boolean'&&Array.isArray(review.issues)&&Array.isArray(review.strengths)&&review.issues.every(x=>typeof x==='string')&&review.strengths.every(x=>typeof x==='string')&&(!review.approved||review.issues.length===0));}
 export function escapeHtml(text){return String(text).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');}
 export function renderArticle(article,sources){

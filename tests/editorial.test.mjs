@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {parseJsonAnswer,validateArticle,validateReview,renderArticle,countWords,validateDailyCard,parseGenerationEnvelope,experienceRoute,affiliateSearchUrl,pickDailyCard} from '../scripts/editorial-utils.mjs';
+import {parseJsonAnswer,validateArticle,validateReview,renderArticle,countWords,validateDailyCard,parseGenerationEnvelope,experienceRoute,affiliateSearchUrl,pickDailyCard,buildDraftEnvelope} from '../scripts/editorial-utils.mjs';
 const paragraph='Escolha uma tarefa pequena para este momento e deixe o restante anotado. Você pode fechar uma janela que não usa, apoiar as mãos e observar o espaço ao redor. Quando quiser continuar, retome uma ação concreta sem exigir que a pausa tenha mudado tudo. Um intervalo simples também pode caber numa sala compartilhada e ser interrompido quando outra pessoa precisar de você.';
 const article={slug:'um-intervalo-possivel',title:'Um intervalo que cabe entre tarefas',description:'Uma proposta simples para marcar a transição entre atividades e escolher o próximo passo sem transformar uma pausa em outra obrigação.',category:'Rotina',lead:paragraph,sections:[{heading:'Comece com o que existe',paragraphs:[paragraph,paragraph]},{heading:'Deixe espaço para mudar',paragraphs:[paragraph,paragraph]},{heading:'Retome uma coisa pequena',paragraphs:[paragraph,paragraph]}],closing:paragraph,sourceIds:[],relatedExperience:'guide'};
 assert.ok(countWords([article.lead,...article.sections.flatMap(s=>s.paragraphs),article.closing].join(' '))>=450);
@@ -34,4 +34,12 @@ assert.deepEqual(pickDailyCard([rec('antigo','2026-12-01',cardA)], '2026-12-14')
 assert.equal(pickDailyCard([rec('futuro','2026-12-15',cardA)], '2026-12-14'), null, 'publicação futura não conta');
 assert.equal(pickDailyCard([{status:'published', publishedAt:'2026-12-14', article:{slug:'sem-card', title:'x'}}], '2026-12-14'), null, 'registro sem dailyCard não conta');
 assert.deepEqual(pickDailyCard([rec('novo','2026-12-13',cardA), rec('velho','2026-12-10',cardA)], '2026-12-14').slug, 'novo', 'pega o mais recente');
+// Envelope do rascunho: dailyCard e affiliateCategory são irmãos de article
+const env = parseGenerationEnvelope({article:art, dailyCard:{phrase:'Uma frase longa o bastante para passar.', ritual:'4-7-8 · 3 ciclos', experience:'guia'}, affiliateCategory:'mascara'});
+const draft = buildDraftEnvelope({date:'2026-12-14', createdAt:'2026-12-14T03:05:00.000Z', brief:{id:'pauta-x'}, envelope:env, review:{approved:true,issues:[],strengths:[]}, routing:{requestedWriter:'gpt-oss-120b'}});
+assert.equal(draft.status, 'draft');
+assert.equal(draft.dailyCard.experience, 'guia');
+assert.equal(draft.affiliateCategory, 'mascara');
+assert.ok(!('dailyCard' in draft.article), 'article permanece com as 9 chaves');
+assert.deepEqual(Object.keys(draft).sort(), ['affiliateCategory','article','brief','createdAt','dailyCard','date','promptVersion','review','routing','status']);
 console.log('Editorial: fallback malformado, HTML, fontes inventadas, títulos repetidos, parecer contraditório e card do dia bloqueados quando fora do contrato.');
