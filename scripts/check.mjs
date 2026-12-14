@@ -9,10 +9,13 @@ const files=[];
 async function walk(dir) { for(const entry of await readdir(dir,{withFileTypes:true})){const p=path.join(dir,entry.name);if(entry.isDirectory())await walk(p);else files.push(p);} }
 await walk(root);
 let pages=0,modules=0;
+// O token de verificação do Google (google<hex>.html) precisa continuar um arquivo nu;
+// ele não é página e não passa nas verificações de página.
+const isPageHtml = f => f.endsWith('.html') && !/^google[0-9a-f]+\.html$/.test(path.basename(f));
 for(const file of files){
   const text=await readFile(file,'utf8');
   if(file.endsWith('.js')){new SourceTextModule(text,{identifier:file});modules++;assert.ok(!text.includes('__PRECACHE_FILES__'),'Worker precisa ser preparado');}
-  if(file.endsWith('.html')){
+  if(isPageHtml(file)){
     pages++;assert.ok(/<html[^>]*lang="pt-BR"/.test(text),file+' precisa de idioma');assert.equal([...text.matchAll(/<h1[ >]/g)].length,1,file+' precisa de um h1');
     const ids=[...text.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);assert.equal(new Set(ids).size,ids.length,file+' tem IDs duplicados');
     assert.ok(!/\$\{[A-Za-z_]/.test(text),file+' saiu do build com placeholder não interpolado');
@@ -27,7 +30,7 @@ assert.ok(home.includes('Como participante do Programa de Associados da Amazon')
 // Cartões de compartilhamento: cada página indexável precisa de uma imagem que exista,
 // com texto alternativo, e as ferramentas e leituras têm de usar o próprio cartão.
 // A 404 fica fora: ninguém compartilha uma página de erro.
-const indexable = await Promise.all(files.filter(f => f.endsWith('.html') && !f.endsWith('404.html')).map(async f => [f, await readFile(f, 'utf8')]));
+const indexable = await Promise.all(files.filter(f => isPageHtml(f) && !f.endsWith('404.html')).map(async f => [f, await readFile(f, 'utf8')]));
 let cards = 0, readings = 0;
 const ORIGIN = 'https://www.acalmo.com.br';
 for (const [file, text] of indexable) {
