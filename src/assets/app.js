@@ -1,6 +1,7 @@
 import AmbientAudio from './audio.js';
 import { config } from './config.js';
-import { createBreathPlan, createNamedPlan, breathPatterns, breathAt, formatClock, dailyQuote, dailyPrompts, pushJournalHistory, readJournalHistory, makeStore, affiliateUrl, parseMix, mixParam, CARD_IMAGE } from './core.js';
+import { createBreathPlan, createNamedPlan, breathPatterns, breathAt, formatClock, dailyPrompts, pushJournalHistory, readJournalHistory, makeStore, affiliateUrl, parseMix, mixParam } from './core.js';
+import { initQuoteActions } from './quote.js';
 import { imagePlacement, waterOutline, waterExclusions, isInsideWater } from './water-mask.js';
 import WaterRenderer from './water-renderer.js';
 
@@ -345,36 +346,9 @@ focusLength.addEventListener('change', () => { focusMode = 'work'; focusRemainin
 $('#focus-dialog').addEventListener('close', () => { if (focusState === 'running') { focusRemaining = Math.max(0, focusDeadline - Date.now()); focusState = 'paused'; } renderFocus(); });
 setInterval(tickFocus, 250);
 
-// Original daily reflection; dates use the visitor's local calendar day. The server-rendered
-// "Hoje no Acalmo" block owns its phrase, so the page must not swap in an unrelated quote.
-const quoteSection = $('#daily-quote').closest('.quote-section');
-const serverQuote = quoteSection?.dataset.server === 'true';
-let todayQuote = serverQuote ? $('#daily-quote').textContent.trim() : dailyQuote();
-if (!serverQuote) $('#daily-quote').textContent = todayQuote;
-let quoteDate = new Date().toDateString();
-setInterval(() => { if (quoteDate !== new Date().toDateString()) { quoteDate = new Date().toDateString(); if (!serverQuote) { todayQuote = dailyQuote(); $('#daily-quote').textContent = todayQuote; } renderQuoteSave(); } }, 60000);
-function wrapCanvasLines(ctx, text, maxWidth) {
-  const lines = []; let line = '';
-  for (const word of String(text).split(' ')) { const test = line ? line + ' ' + word : word; if (ctx.measureText(test).width > maxWidth && line) { lines.push(line); line = word; } else line = test; }
-  if (line) lines.push(line);
-  return lines;
-}
-async function quoteImage() {
-  const canvas = document.createElement('canvas'); canvas.width = CARD_IMAGE.width; canvas.height = CARD_IMAGE.height;
-  const ctx = canvas.getContext('2d'); ctx.fillStyle = '#eef5f0'; ctx.fillRect(0, 0, canvas.width, canvas.height);
-  if (landscape.complete && landscape.naturalWidth) { ctx.save(); ctx.globalAlpha = .18; ctx.drawImage(landscape, 0, 800, 1080, 550); ctx.restore(); }
-  ctx.strokeStyle = '#00545b40'; ctx.lineWidth = 2;
-  for (let i = 0; i < 8; i++) { ctx.beginPath(); ctx.ellipse(920, 1180, 200 + i * 40, 100 + i * 24, -.3, 0, Math.PI * 2); ctx.stroke(); }
-  ctx.fillStyle = '#00545b'; ctx.textAlign = 'center'; ctx.font = '28px "Karla", Arial'; ctx.fillText('Uma frase para hoje', 540, 200);
-  ctx.font = '58px Georgia'; const lines = wrapCanvasLines(ctx, todayQuote, 850);
-  const start = 520 - (lines.length - 1) * 39; lines.forEach((line, i) => ctx.fillText(line, 540, start + i * 78));
-  const ritual = quoteSection?.dataset.ritual;
-  if (ritual) { ctx.font = '28px "Karla", Arial'; wrapCanvasLines(ctx, ritual, 850).forEach((line, i) => ctx.fillText(line, 540, 820 + i * 40)); }
-  ctx.font = '46px Georgia'; ctx.fillText('acalmo.', 540, 1160); ctx.font = '23px "Karla", Arial'; ctx.fillText('acalmo.com.br', 540, 1216);
-  return new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('image unavailable')), 'image/png'));
-}
-$('#quote-image').addEventListener('click', async () => { try { const blob = await quoteImage(); download(blob, 'uma-frase-acalmo.png'); $('#quote-status').textContent = 'Imagem preparada para salvar e compartilhar.'; } catch { $('#quote-status').textContent = 'Não foi possível preparar a imagem. Você ainda pode compartilhar a frase em texto.'; } });
-$('#quote-share').addEventListener('click', async () => { const text = todayQuote + '\n\nAcalmo — um lugar para desacelerar.'; try { if (navigator.share) await navigator.share({ title: 'Uma frase do Acalmo', text, url: config.siteOrigin }); else if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(text + '\n' + config.siteOrigin); $('#quote-status').textContent = 'Frase e link copiados. Cole onde quiser compartilhar.'; } else $('#quote-status').textContent = 'Selecione a frase para copiar ou use “Salvar imagem”.'; } catch (error) { if (error.name !== 'AbortError') $('#quote-status').textContent = 'Use “Salvar imagem” ou copie a frase para compartilhar.'; } });
+// Ações do bloco do dia (compartilhar, salvar imagem, guardar frase) vivem em quote.js — a home
+// e /hoje/ ligam os mesmos botões, e a frase do servidor não é trocada pela frase do dia local.
+const quoteActions = initQuoteActions({ photo: landscape, download, notify: toast, store });
 
 // Favorite data is text-only, validated, and rendered without user HTML.
 const favoriteMeta = { breathing: { label: 'Respiração guiada', icon: 'ripple' }, sounds: { label: 'Paisagens sonoras', icon: 'waves' }, journal: { label: 'Descarregar a mente', icon: 'pen' }, focus: { label: 'Pausa de foco', icon: 'clock' } };
@@ -382,8 +356,6 @@ let favorites = store.read('favorites', []);
 favorites = Array.isArray(favorites) ? favorites.filter(key => Object.hasOwn(favoriteMeta, key)) : [];
 function renderFavorites() { $$('[data-save]').forEach(button => { const saved = favorites.includes(button.dataset.save); button.setAttribute('aria-pressed', String(saved)); if (button.classList.contains('save-button')) button.innerHTML = icon('heart') + (saved ? 'Guardado' : 'Guardar'); }); }
 $$('[data-save]').forEach(button => button.addEventListener('click', () => { const key = button.dataset.save; favorites = favorites.includes(key) ? favorites.filter(value => value !== key) : [...favorites, key]; const saved = store.write('favorites', favorites); renderFavorites(); toast(favorites.includes(key) ? saved ? 'Guardado no seu espaço.' : 'Guardado para esta visita. O navegador não permite salvar.' : 'Removido do seu espaço.'); }));
-function renderQuoteSave() { const saved = store.read('quote') === todayQuote; $('#quote-save').setAttribute('aria-pressed', String(saved)); $('#quote-save').innerHTML = icon('heart') + (saved ? 'Frase guardada' : 'Guardar frase'); }
-$('#quote-save').addEventListener('click', () => { if (store.read('quote') === todayQuote) { store.remove('quote'); toast('Frase removida do seu espaço.'); } else { const saved = store.write('quote', todayQuote); toast(saved ? 'Frase guardada no seu espaço.' : 'Frase guardada para esta visita.'); } renderQuoteSave(); });
 $('#save-mix').addEventListener('click', () => { const mix = audio.volumes; if (!Object.values(mix).some(value => value > 0)) { toast('Escolha e toque um som antes de guardar a combinação.'); return; } const saved = store.write('mix', mix); toast(saved ? 'Combinação guardada no seu espaço.' : 'Combinação guardada para esta visita.'); });
 function clearElement(node) { node.replaceChildren(); }
 function makeButton(text, className, action) { const button = document.createElement('button'); button.type = 'button'; button.className = className; button.textContent = text; button.addEventListener('click', action); return button; }
@@ -392,13 +364,13 @@ function renderSpace() {
   if (!favorites.length) { const text = document.createElement('p'); text.className = 'empty-space'; text.textContent = 'Guarde suas experiências favoritas tocando no coração. Elas vão aparecer aqui quando você quiser voltar.'; list.append(text); }
   favorites.forEach(key => { const row = document.createElement('div'); row.className = 'favorite-row'; const decoration = document.createElement('span'); decoration.innerHTML = icon(favoriteMeta[key].icon); row.append(decoration); row.append(makeButton(favoriteMeta[key].label, 'favorite-open', () => { $('#space-dialog').close(); if (key === 'breathing') openBreath('cycles5', $('#space-open')); else if (key === 'journal') openJournal($('#space-open')); else if (key === 'focus') openFocus($('#space-open')); else $('#sons').scrollIntoView({ behavior: reducedMotion.matches ? 'instant' : 'smooth' }); })); const remove = makeButton('', 'favorite-remove', () => { favorites = favorites.filter(value => value !== key); store.write('favorites', favorites); renderFavorites(); renderSpace(); }); remove.innerHTML = icon('close'); remove.setAttribute('aria-label', 'Remover ' + favoriteMeta[key].label); row.append(remove); list.append(row); });
   const quote = $('#saved-quote'); clearElement(quote); const savedQuote = store.read('quote');
-  if (typeof savedQuote === 'string' && savedQuote.length < 400) { const piece = document.createElement('div'); piece.className = 'saved-piece'; const label = document.createElement('p'); label.textContent = 'Uma frase que ficou'; const block = document.createElement('blockquote'); block.textContent = savedQuote; piece.append(label, block, makeButton('Remover frase', 'text-button', () => { store.remove('quote'); renderQuoteSave(); renderSpace(); })); quote.append(piece); }
+  if (typeof savedQuote === 'string' && savedQuote.length < 400) { const piece = document.createElement('div'); piece.className = 'saved-piece'; const label = document.createElement('p'); label.textContent = 'Uma frase que ficou'; const block = document.createElement('blockquote'); block.textContent = savedQuote; piece.append(label, block, makeButton('Remover frase', 'text-button', () => { store.remove('quote'); quoteActions?.refreshSave(); renderSpace(); })); quote.append(piece); }
   const mixNode = $('#saved-mix'); clearElement(mixNode); const mix = store.read('mix');
   if (mix && typeof mix === 'object' && Object.keys(soundNames).some(key => Number(mix[key]) > 0)) { const piece = document.createElement('div'); piece.className = 'saved-piece'; const label = document.createElement('p'); label.textContent = 'Minha paisagem: ' + Object.keys(soundNames).filter(key => Number(mix[key]) > 0).map(key => soundNames[key]).join(', '); piece.append(label, makeButton('Ouvir minha combinação', 'text-button', async () => { try { await stopSounds(); for (const key of Object.keys(soundNames)) { const value = Math.min(1, Math.max(0, Number(mix[key]) || 0)); if (value > 0) { const input = $('#volume-' + key); if (input) { input.value = Math.round(value * 100); $('#value-' + key).textContent = Math.round(value * 100) + '%'; } await changeSound(key, value); } } $('#space-dialog').close(); $('#sons').scrollIntoView({ behavior: reducedMotion.matches ? 'instant' : 'smooth' }); } catch { toast('Toque nos sons para iniciar sua paisagem.'); } }), makeButton('Remover combinação', 'text-button', () => { store.remove('mix'); renderSpace(); })); mixNode.append(piece); }
   if (!store.persistent) $('#storage-note').textContent = 'Este navegador não permite guardar dados. Seus favoritos ficam disponíveis só durante esta visita.';
 }
 $('#space-open').addEventListener('click', event => { renderSpace(); openDialog('space-dialog', event.currentTarget); });
-renderFavorites(); renderQuoteSave();
+renderFavorites(); quoteActions?.refreshSave();
 
 // One invitation for the time of day, for this visit only: nothing is stored and choosing an intention always wins.
 const periodDefaults = {

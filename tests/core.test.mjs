@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { createBreathPlan, createNamedPlan, breathPatterns, breathAt, formatClock, dailyQuote, dailyPrompts, journalPrompts, journalHistoryLimit, pushJournalHistory, readJournalHistory, makeStore, affiliateUrl, parseMix, mixParam, CARD_IMAGE } from '../dist/assets/core.js';
 
 for (const hold of [false, true]) {
@@ -106,4 +107,30 @@ assert.equal(mixParam({ rain: .4, ocean: 0, brown: .6 }), 'rain:40,brown:60');
 assert.equal(mixParam({ rain: 0 }), null);
 assert.deepEqual(parseMix(mixParam({ rain: .4, brown: .6 }), allowed), { rain: .4, brown: .6 });
 assert.deepEqual(CARD_IMAGE, {width:1080, height:1350});
+// Os três botões do bloco do dia (compartilhar, salvar imagem, guardar frase) precisam funcionar
+// em toda página que mostra o bloco — a home e /hoje/ — e a página do dia precisa carregar o
+// módulo que os liga; sem isso os botões voltam a sair mortos.
+const quoteModule = await import('../dist/assets/quote.js').catch(() => ({}));
+assert.equal(typeof quoteModule.initQuoteActions, 'function', 'quote.js precisa exportar initQuoteActions');
+const fakeEl = () => ({ innerHTML: '', textContent: '', dataset: {}, attrs: {}, handlers: {}, setAttribute(name, value) { this.attrs[name] = value; }, addEventListener(type, fn) { (this.handlers[type] ||= []).push(fn); } });
+const quote = fakeEl(); quote.textContent = 'Uma frase longa o bastante para o bloco.';
+const status = fakeEl();
+const imageBtn = fakeEl(), shareBtn = fakeEl(), saveBtn = fakeEl(), iconSpan = fakeEl();
+iconSpan.dataset.icon = 'heart';
+const section = fakeEl(); section.dataset.server = 'true'; section.dataset.ritual = '4-7-8 · 3 ciclos';
+section.querySelector = selector => ({ '#quote-status': status, '#quote-image': imageBtn, '#quote-share': shareBtn, '#quote-save': saveBtn }[selector] || null);
+section.querySelectorAll = selector => selector === '[data-icon]' ? [iconSpan] : [];
+quote.closest = () => section;
+const root = { querySelector: selector => selector === '#daily-quote' ? quote : selector === 'link[rel="canonical"]' ? { href: 'https://www.acalmo.com.br/hoje/' } : null };
+const backing = new Map();
+const fakeStorage = { getItem: key => backing.has(key) ? backing.get(key) : null, setItem: (key, value) => backing.set(key, String(value)), removeItem: key => backing.delete(key) };
+const api = quoteModule.initQuoteActions({ root, store: makeStore(fakeStorage) });
+assert.ok(api, 'com bloco na página a ligação precisa acontecer');
+for (const [name, button] of [['Salvar imagem', imageBtn], ['Compartilhar', shareBtn], ['Guardar frase', saveBtn]]) assert.equal(button.handlers.click?.length, 1, `botão ${name} precisa de um handler de clique`);
+assert.ok(iconSpan.innerHTML.includes('<svg'), 'o ícone do botão guardar precisa ser renderizado');
+assert.equal(saveBtn.attrs['aria-pressed'], 'false');
+saveBtn.handlers.click[0]();
+assert.equal(saveBtn.attrs['aria-pressed'], 'true', 'guardar frase deve marcar o botão');
+assert.equal(makeStore(fakeStorage).read('quote'), 'Uma frase longa o bastante para o bloco.', 'a frase guardada deve ser a do bloco do dia');
+assert.ok(readFileSync(new URL('../dist/assets/page.js', import.meta.url), 'utf8').includes('initQuoteActions'), 'page.js precisa ligar os botões do bloco do dia');
 console.log('Core: 12 planos livres, 3 padrões nomeados, mix por URL, relógio, frase e perguntas por data, histórico local do diário, armazenamento e links afiliados verificados.');
