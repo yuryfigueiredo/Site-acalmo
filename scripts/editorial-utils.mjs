@@ -100,6 +100,23 @@ export function pickDailyCard(records,dateToday){
   const latest=[...candidates].sort((a,b)=>b.publishedAt.localeCompare(a.publishedAt))[0];
   return {...latest.dailyCard,affiliateCategory:latest.affiliateCategory,date:latest.publishedAt,slug:latest.article.slug,title:latest.article.title,route:'/blog/'+latest.article.slug+'/'};
 }
+const DAILY_FALLBACK_SECTION='<section class="quote-section wrap" aria-labelledby="quote-heading"><p class="section-kicker" id="quote-heading">Uma frase para hoje</p><blockquote id="daily-quote">Você pode ir com calma e ainda assim seguir em frente.</blockquote><div class="quote-signature">acalmo.</div><div class="quote-actions"><button class="text-button" id="quote-share"><span data-icon="share" aria-hidden="true"></span>Compartilhar</button><button class="text-button" id="quote-image"><span data-icon="download" aria-hidden="true"></span>Salvar imagem</button><button class="save-button" id="quote-save" aria-pressed="false"><span data-icon="heart" aria-hidden="true"></span>Guardar frase</button></div><p id="quote-status" class="inline-status" role="status"></p></section>';
+export function dailyBlockHtml(card,{dateLabel=''}={}){
+  if(!card)return DAILY_FALLBACK_SECTION;
+  const e=escapeHtml;
+  const dateLine=dateLabel?'<p class="small-label">'+e(dateLabel)+'</p>':'';
+  return '<section class="quote-section wrap" data-server="true" data-ritual="'+e(card.ritual)+'" aria-labelledby="quote-heading">'
+    +'<p class="section-kicker" id="quote-heading">Hoje no Acalmo</p>'+dateLine
+    +'<blockquote id="daily-quote">'+e(card.phrase)+'</blockquote>'
+    +'<p class="small-label">'+e(card.ritual)+'</p>'
+    +'<div class="quote-actions"><a class="button primary" href="'+e(experienceRoute(card.experience))+'">Abrir o ritual</a></div>'
+    +'<p><a class="text-link" href="'+e(card.route)+'">Leitura do dia: '+e(card.title)+'</a></p>'
+    +'<div class="quote-signature">acalmo.</div>'
+    +'<div class="quote-actions"><button class="text-button" id="quote-share"><span data-icon="share" aria-hidden="true"></span>Compartilhar</button><button class="text-button" id="quote-image"><span data-icon="download" aria-hidden="true"></span>Salvar imagem</button><button class="save-button" id="quote-save" aria-pressed="false"><span data-icon="heart" aria-hidden="true"></span>Guardar frase</button></div>'
+    +'<p id="quote-status" class="inline-status" role="status"></p>'
+    +'<p class="small-label">Volte amanhã pela pausa de amanhã.</p>'
+    +'</section>';
+}
 export function buildDraftEnvelope({date,createdAt,brief,envelope,review,routing}){
   return {status:'draft',date,createdAt,brief,article:envelope.article,dailyCard:envelope.dailyCard,affiliateCategory:envelope.affiliateCategory,review,routing,promptVersion:'acalmo-editorial-v1'};
 }

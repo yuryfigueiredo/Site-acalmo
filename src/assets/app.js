@@ -1,6 +1,6 @@
 import AmbientAudio from './audio.js';
 import { config } from './config.js';
-import { createBreathPlan, createNamedPlan, breathPatterns, breathAt, formatClock, dailyQuote, dailyPrompts, pushJournalHistory, readJournalHistory, makeStore, affiliateUrl, parseMix, mixParam } from './core.js';
+import { createBreathPlan, createNamedPlan, breathPatterns, breathAt, formatClock, dailyQuote, dailyPrompts, pushJournalHistory, readJournalHistory, makeStore, affiliateUrl, parseMix, mixParam, CARD_IMAGE } from './core.js';
 import { imagePlacement, waterOutline, waterExclusions, isInsideWater } from './water-mask.js';
 import WaterRenderer from './water-renderer.js';
 
@@ -345,22 +345,32 @@ focusLength.addEventListener('change', () => { focusMode = 'work'; focusRemainin
 $('#focus-dialog').addEventListener('close', () => { if (focusState === 'running') { focusRemaining = Math.max(0, focusDeadline - Date.now()); focusState = 'paused'; } renderFocus(); });
 setInterval(tickFocus, 250);
 
-// Original daily reflection; dates use the visitor's local calendar day.
-let todayQuote = dailyQuote();
-$('#daily-quote').textContent = todayQuote;
+// Original daily reflection; dates use the visitor's local calendar day. The server-rendered
+// "Hoje no Acalmo" block owns its phrase, so the page must not swap in an unrelated quote.
+const quoteSection = $('#daily-quote').closest('.quote-section');
+const serverQuote = quoteSection?.dataset.server === 'true';
+let todayQuote = serverQuote ? $('#daily-quote').textContent.trim() : dailyQuote();
+if (!serverQuote) $('#daily-quote').textContent = todayQuote;
 let quoteDate = new Date().toDateString();
-setInterval(() => { if (quoteDate !== new Date().toDateString()) { quoteDate = new Date().toDateString(); todayQuote = dailyQuote(); $('#daily-quote').textContent = todayQuote; renderQuoteSave(); } }, 60000);
+setInterval(() => { if (quoteDate !== new Date().toDateString()) { quoteDate = new Date().toDateString(); if (!serverQuote) { todayQuote = dailyQuote(); $('#daily-quote').textContent = todayQuote; } renderQuoteSave(); } }, 60000);
+function wrapCanvasLines(ctx, text, maxWidth) {
+  const lines = []; let line = '';
+  for (const word of String(text).split(' ')) { const test = line ? line + ' ' + word : word; if (ctx.measureText(test).width > maxWidth && line) { lines.push(line); line = word; } else line = test; }
+  if (line) lines.push(line);
+  return lines;
+}
 async function quoteImage() {
-  const canvas = document.createElement('canvas'); canvas.width = 1080; canvas.height = 1080;
-  const ctx = canvas.getContext('2d'); ctx.fillStyle = '#eef5f0'; ctx.fillRect(0, 0, 1080, 1080);
-  if (landscape.complete && landscape.naturalWidth) { ctx.save(); ctx.globalAlpha = .18; ctx.drawImage(landscape, 0, 330, 1080, 750); ctx.restore(); }
+  const canvas = document.createElement('canvas'); canvas.width = CARD_IMAGE.width; canvas.height = CARD_IMAGE.height;
+  const ctx = canvas.getContext('2d'); ctx.fillStyle = '#eef5f0'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  if (landscape.complete && landscape.naturalWidth) { ctx.save(); ctx.globalAlpha = .18; ctx.drawImage(landscape, 0, 800, 1080, 550); ctx.restore(); }
   ctx.strokeStyle = '#00545b40'; ctx.lineWidth = 2;
-  for (let i = 0; i < 8; i++) { ctx.beginPath(); ctx.ellipse(920, 900, 200 + i * 40, 100 + i * 24, -.3, 0, Math.PI * 2); ctx.stroke(); }
+  for (let i = 0; i < 8; i++) { ctx.beginPath(); ctx.ellipse(920, 1180, 200 + i * 40, 100 + i * 24, -.3, 0, Math.PI * 2); ctx.stroke(); }
   ctx.fillStyle = '#00545b'; ctx.textAlign = 'center'; ctx.font = '28px "Karla", Arial'; ctx.fillText('Uma frase para hoje', 540, 200);
-  ctx.font = '58px Georgia'; const words = todayQuote.split(' '), lines = []; let line = '';
-  words.forEach(word => { const test = line ? line + ' ' + word : word; if (ctx.measureText(test).width > 850 && line) { lines.push(line); line = word; } else line = test; }); if (line) lines.push(line);
-  const start = 490 - (lines.length - 1) * 39; lines.forEach((line, i) => ctx.fillText(line, 540, start + i * 78));
-  ctx.font = '46px Georgia'; ctx.fillText('acalmo.', 540, 850); ctx.font = '23px "Karla", Arial'; ctx.fillText('Um lugar para desacelerar.', 540, 904);
+  ctx.font = '58px Georgia'; const lines = wrapCanvasLines(ctx, todayQuote, 850);
+  const start = 520 - (lines.length - 1) * 39; lines.forEach((line, i) => ctx.fillText(line, 540, start + i * 78));
+  const ritual = quoteSection?.dataset.ritual;
+  if (ritual) { ctx.font = '28px "Karla", Arial'; wrapCanvasLines(ctx, ritual, 850).forEach((line, i) => ctx.fillText(line, 540, 820 + i * 40)); }
+  ctx.font = '46px Georgia'; ctx.fillText('acalmo.', 540, 1160); ctx.font = '23px "Karla", Arial'; ctx.fillText('acalmo.com.br', 540, 1216);
   return new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('image unavailable')), 'image/png'));
 }
 $('#quote-image').addEventListener('click', async () => { try { const blob = await quoteImage(); download(blob, 'uma-frase-acalmo.png'); $('#quote-status').textContent = 'Imagem preparada para salvar e compartilhar.'; } catch { $('#quote-status').textContent = 'Não foi possível preparar a imagem. Você ainda pode compartilhar a frase em texto.'; } });

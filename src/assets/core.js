@@ -165,6 +165,8 @@ export function dailyQuote(date = new Date()) {
   return quotes[(day - 1) % quotes.length];
 }
 
+export const CARD_IMAGE = { width: 1080, height: 1350 };
+
 export function makeStore(storage) {
   const memory = new Map();
   let persistent = false;

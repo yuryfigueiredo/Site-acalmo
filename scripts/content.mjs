@@ -2,7 +2,7 @@ import { mkdir, writeFile, readFile, readdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { config } from '../src/assets/config.js';
-import {validateArticle,renderArticle,escapeHtml} from './editorial-utils.mjs';
+import {validateArticle,renderArticle,escapeHtml,dailyBlockHtml,pickDailyCard} from './editorial-utils.mjs';
 import { resolveShareImage, shareImageAlt } from './share-image.mjs';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../src');
 const assetsDir = path.join(root, 'assets');
@@ -107,11 +107,13 @@ const sourceRegistry=JSON.parse(await readFile(path.resolve(root,'../content/sou
 const postsDirectory=path.resolve(root,'../content/posts');
 await mkdir(postsDirectory,{recursive:true});
 const dateToday=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+const publishedRecords=[];
 for(const file of (await readdir(postsDirectory)).filter(name=>name.endsWith('.json')).sort()){
   const record=JSON.parse(await readFile(path.join(postsDirectory,file),'utf8'));
   if(record.status!=='published'||!record.approvedBy||!record.approvedAt||record.publishedAt>dateToday)continue;
   const issues=validateArticle(record.article,{allowedSourceIds:sourceRegistry.map(source=>source.id)});
   if(issues.length)throw new Error('Artigo aprovado contém problemas: '+file+' '+issues.join(' '));
+  publishedRecords.push(record);
   entries.push({route:'/blog/'+record.article.slug+'/',title:record.article.title,description:record.article.description,category:record.article.category,publishedAt:record.publishedAt,content:renderArticle(record.article,sourceRegistry)});
 }
 const readingEntries=entries.filter(entry=>entry.type!=='website').sort((a,b)=>(b.publishedAt||'2026-10-28').localeCompare(a.publishedAt||'2026-10-28'));
@@ -119,6 +121,11 @@ entries.push({route:'/blog/',title:'Leituras para desacelerar',description:'Text
 for (const entry of entries) { const dir=path.join(root, entry.route); await mkdir(dir,{recursive:true}); await writeFile(path.join(dir,'index.html'),page(entry)); }
 const homePath=path.join(root,'index.html');
 let home=await readFile(homePath,'utf8');
+const dailyCard=pickDailyCard(publishedRecords,dateToday);
+if(dailyCard){
+  const dailyDateLabel=new Intl.DateTimeFormat('pt-BR',{dateStyle:'long',timeZone:'America/Sao_Paulo'}).format(new Date(dailyCard.date+'T12:00:00-03:00'));
+  home=home.replace(/<section class="quote-section[\s\S]*?<\/section>/,()=>dailyBlockHtml(dailyCard,{dateLabel:dailyDateLabel}));
+}
 home=home.replace('<h2 id="reading-title">Pequenas leituras, boas pausas.</h2></div></div>','<h2 id="reading-title">Pequenas leituras, boas pausas.</h2></div><a class="text-link" href="/blog/">Todas as leituras</a></div>');
 home=home.replace(/<div class="reading-grid">[\s\S]*?<\/div>(?=<\/section>)/,`<div class="reading-grid">${readingEntries.slice(0,3).map((entry,i)=>`<a class="reading-item" href="${entry.route}"><span class="reading-art ${['art-breath','art-night','art-home'][i]}" aria-hidden="true"></span><span class="small-label">${escapeHtml(entry.category||'Pequenas pausas')}</span><h3>${escapeHtml(entry.title)}</h3><span class="text-link">Ler com calma</span></a>`).join('')}</div>`);
 await writeFile(homePath,home);

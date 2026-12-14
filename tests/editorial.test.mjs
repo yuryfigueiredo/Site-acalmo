@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {parseJsonAnswer,validateArticle,validateReview,renderArticle,countWords,validateDailyCard,parseGenerationEnvelope,experienceRoute,affiliateSearchUrl,pickDailyCard,buildDraftEnvelope,pickBrief} from '../scripts/editorial-utils.mjs';
+import {parseJsonAnswer,validateArticle,validateReview,renderArticle,countWords,validateDailyCard,parseGenerationEnvelope,experienceRoute,affiliateSearchUrl,pickDailyCard,buildDraftEnvelope,pickBrief,dailyBlockHtml} from '../scripts/editorial-utils.mjs';
 const paragraph='Escolha uma tarefa pequena para este momento e deixe o restante anotado. Você pode fechar uma janela que não usa, apoiar as mãos e observar o espaço ao redor. Quando quiser continuar, retome uma ação concreta sem exigir que a pausa tenha mudado tudo. Um intervalo simples também pode caber numa sala compartilhada e ser interrompido quando outra pessoa precisar de você.';
 const article={slug:'um-intervalo-possivel',title:'Um intervalo que cabe entre tarefas',description:'Uma proposta simples para marcar a transição entre atividades e escolher o próximo passo sem transformar uma pausa em outra obrigação.',category:'Rotina',lead:paragraph,sections:[{heading:'Comece com o que existe',paragraphs:[paragraph,paragraph]},{heading:'Deixe espaço para mudar',paragraphs:[paragraph,paragraph]},{heading:'Retome uma coisa pequena',paragraphs:[paragraph,paragraph]}],closing:paragraph,sourceIds:[],relatedExperience:'guide'};
 assert.ok(countWords([article.lead,...article.sections.flatMap(s=>s.paragraphs),article.closing].join(' '))>=450);
@@ -63,4 +63,13 @@ const dois = [{id:'e1', topic:'t', angle:'a', category:'Rituais', relatedExperie
 assert.equal(pickBrief(dois, {date:'2026-12-15', usedIds:new Set()}).id, 'e1', 'empate determinístico: epochDay % n');
 assert.equal(pickBrief(dois, {date:'2026-12-16', usedIds:new Set()}).id, 'e2', 'empate determinístico muda com o dia');
 assert.throws(() => pickBrief(cal, {date:'2026-13-99', usedIds:new Set()}), /data válida/, 'data inválida deve falhar');
-console.log('Editorial: fallback malformado, HTML, fontes inventadas, títulos repetidos, parecer contraditório e card do dia bloqueados quando fora do contrato.');
+// Bloco "Hoje no Acalmo": html do dia e fallback
+const html = dailyBlockHtml({phrase:'Frase longa o bastante para o bloco.', ritual:'4-7-8 · 3 ciclos + Chuva mansa a 30%', experience:'respiracao-4-7-8', affiliateCategory:'nenhuma', date:'2026-12-14', slug:'a', title:'Leitura do dia', route:'/blog/a/'}, {dateLabel:'14 de dezembro'});
+assert.ok(html.includes('Frase longa o bastante para o bloco.'));
+assert.ok(html.includes('/respiracao/4-7-8/'));
+assert.ok(html.includes('/blog/a/'));
+assert.ok(html.includes('Volte amanhã pela pausa de amanhã.'));
+assert.ok(html.includes('14 de dezembro'));
+assert.equal(/faltou|perdeu|atraso/i.test(html), false, 'nunca copy de cobrança');
+assert.ok(dailyBlockHtml(null, {dateLabel:''}).includes('Você pode ir com calma'), 'fallback mantém a frase atual');
+console.log('Editorial: fallback malformado, HTML, fontes inventadas, títulos repetidos, parecer contraditório, card do dia e bloco da home verificados contra o contrato.');
