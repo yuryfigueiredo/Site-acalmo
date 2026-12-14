@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {parseJsonAnswer,validateArticle,validateReview,renderArticle,countWords} from '../scripts/editorial-utils.mjs';
+import {parseJsonAnswer,validateArticle,validateReview,renderArticle,countWords,validateDailyCard,parseGenerationEnvelope,experienceRoute,affiliateSearchUrl,pickDailyCard} from '../scripts/editorial-utils.mjs';
 const paragraph='Escolha uma tarefa pequena para este momento e deixe o restante anotado. Você pode fechar uma janela que não usa, apoiar as mãos e observar o espaço ao redor. Quando quiser continuar, retome uma ação concreta sem exigir que a pausa tenha mudado tudo. Um intervalo simples também pode caber numa sala compartilhada e ser interrompido quando outra pessoa precisar de você.';
 const article={slug:'um-intervalo-possivel',title:'Um intervalo que cabe entre tarefas',description:'Uma proposta simples para marcar a transição entre atividades e escolher o próximo passo sem transformar uma pausa em outra obrigação.',category:'Rotina',lead:paragraph,sections:[{heading:'Comece com o que existe',paragraphs:[paragraph,paragraph]},{heading:'Deixe espaço para mudar',paragraphs:[paragraph,paragraph]},{heading:'Retome uma coisa pequena',paragraphs:[paragraph,paragraph]}],closing:paragraph,sourceIds:[],relatedExperience:'guide'};
 assert.ok(countWords([article.lead,...article.sections.flatMap(s=>s.paragraphs),article.closing].join(' '))>=450);
@@ -15,4 +15,23 @@ assert.equal(validateReview({approved:true,issues:[],strengths:[],publishNow:tru
 assert.equal(validateReview({approved:true,issues:[],strengths:['Exemplo concreto']}),true);
 assert.ok(!renderArticle({...article,title:'<script>'},[]).includes('<script>'));
 assert.ok(renderArticle(article,[]).includes('Ler o guia gratuito'));
-console.log('Editorial: fallback malformado, HTML, fontes inventadas, títulos repetidos e parecer contraditório bloqueados.');
+// Card do dia: contrato do envelope
+assert.deepEqual(validateDailyCard({phrase:'Uma frase longa o bastante para passar.', ritual:'4-7-8 · 3 ciclos', experience:'respiracao-4-7-8'}), []);
+assert.ok(validateDailyCard({phrase:'x', ritual:'4-7-8 · 3 ciclos', experience:'respiracao-4-7-8'}).length, 'phrase curta deve falhar');
+assert.ok(validateDailyCard({phrase:'Uma frase longa o bastante para passar.', ritual:'4-7-8 · 3 ciclos', experience:'inventada'}).length, 'experience fora do enum deve falhar');
+assert.ok(validateDailyCard({phrase:'Esta pausa garante o sono reparador.', ritual:'4-7-8 · 3 ciclos', experience:'respiracao-4-7-8'}).length, 'promessa proibida deve falhar');
+assert.ok(validateDailyCard({phrase:'Uma frase longa o bastante para passar.', ritual:'4-7-8', experience:'respiracao-4-7-8'}, {recentPhrases:['uma frase longa o bastante para passar']}).length, 'frase duplicada deve falhar');
+assert.ok(validateDailyCard({phrase:'Uma frase longa o bastante para passar.', ritual:'4-7-8 · 3 ciclos', experience:'respiracao-4-7-8', extra:1}).length, 'chave extra deve falhar');
+const art = { slug:'a-slug', title:'Título com quinze caracteres', description:'x'.repeat(95), category:'Rituais', lead:'L', sections:[{heading:'H', paragraphs:['p'.repeat(50)]}], closing:'C', sourceIds:[], relatedExperience:'guide' };
+assert.deepEqual(parseGenerationEnvelope({article:art, dailyCard:{phrase:'Uma frase longa o bastante para passar.', ritual:'4-7-8 · 3 ciclos', experience:'respiracao-4-7-8'}, affiliateCategory:'nenhuma'}).affiliateCategory, 'nenhuma');
+assert.throws(() => parseGenerationEnvelope({article:art, dailyCard:{phrase:'Uma frase longa o bastante para passar.', ritual:'4-7-8', experience:'respiracao-4-7-8'}, affiliateCategory:'outro'}), /afiliad/i);
+assert.equal(experienceRoute('respiracao-4-7-8'), '/respiracao/4-7-8/');
+assert.equal(affiliateSearchUrl('caderno').includes('tag=abcinvestimen-20'), true);
+assert.equal(affiliateSearchUrl('nenhuma'), null);
+const rec = (slug, publishedAt, card) => ({status:'published', publishedAt, article:{slug, title:'Título '+slug}, dailyCard:card});
+const cardA = {phrase:'Frase A longa o bastante para passar.', ritual:'Ritual A', experience:'guia'};
+assert.deepEqual(pickDailyCard([rec('antigo','2026-12-01',cardA)], '2026-12-14').slug, 'antigo', 'dia vazio usa a última pausa');
+assert.equal(pickDailyCard([rec('futuro','2026-12-15',cardA)], '2026-12-14'), null, 'publicação futura não conta');
+assert.equal(pickDailyCard([{status:'published', publishedAt:'2026-12-14', article:{slug:'sem-card', title:'x'}}], '2026-12-14'), null, 'registro sem dailyCard não conta');
+assert.deepEqual(pickDailyCard([rec('novo','2026-12-13',cardA), rec('velho','2026-12-10',cardA)], '2026-12-14').slug, 'novo', 'pega o mais recente');
+console.log('Editorial: fallback malformado, HTML, fontes inventadas, títulos repetidos, parecer contraditório e card do dia bloqueados quando fora do contrato.');
