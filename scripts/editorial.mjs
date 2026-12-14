@@ -1,7 +1,7 @@
 import {readFile,writeFile,mkdir,readdir,access} from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {parseJsonAnswer,validateArticle,validateReview,validateDailyCard,parseGenerationEnvelope,buildDraftEnvelope,AFFILIATE_CATEGORIES,EXPERIENCE_ROUTES} from './editorial-utils.mjs';
+import {parseJsonAnswer,validateArticle,validateReview,validateDailyCard,parseGenerationEnvelope,buildDraftEnvelope,pickBrief,AFFILIATE_CATEGORIES,EXPERIENCE_ROUTES} from './editorial-utils.mjs';
 const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const CONTENT=path.join(ROOT,'content');
 const [command='prepare',...args]=process.argv.slice(2);
@@ -19,9 +19,7 @@ async function prepare(date){
   const drafts=await loadRecords('drafts');
   const recent=[...published,...drafts].filter(row=>row.article).sort((a,b)=>(b.date||b.publishedAt||'').localeCompare(a.date||a.publishedAt||'')).slice(0,35);
   const used=new Set(recent.map(row=>row.brief?.id).filter(Boolean));
-  const day=Math.floor(Date.parse(date+'T12:00:00Z')/86400000);
-  const choices=calendar.filter(brief=>!used.has(brief.id));
-  const brief=choices.length?choices[day%choices.length]:calendar[day%calendar.length];
+  const brief=pickBrief(calendar,{date,usedIds:used});
   const evidenceSources=brief.sourceIds.map(id=>{const source=sources.find(source=>source.id===id);if(!source?.evidence||!source.url.startsWith('https://'))throw new Error('A pauta depende de uma fonte que precisa ser cadastrada e revisada.');return source;});
   return {date,brief,evidenceSources,recentTitles:[...recent.map(row=>row.article.title),'Uma pausa entre uma tarefa e outra','Um jeito mais gentil de terminar o dia','Como criar um canto para desacelerar'],recentPhrases:recent.map(row=>row.dailyCard?.phrase).filter(Boolean),rules:{bodyWords:{min:450,max:750},sections:{min:3,max:5},titleCharacters:{min:15,max:90},descriptionCharacters:{min:90,max:180},plainTextOnly:true,publication:'draft_only',dailyCard:{phraseCharacters:{min:15,max:160},ritualCharacters:{min:5,max:120},experience:Object.keys(EXPERIENCE_ROUTES),affiliateCategory:AFFILIATE_CATEGORIES}}};
 }

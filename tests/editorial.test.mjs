@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {parseJsonAnswer,validateArticle,validateReview,renderArticle,countWords,validateDailyCard,parseGenerationEnvelope,experienceRoute,affiliateSearchUrl,pickDailyCard,buildDraftEnvelope} from '../scripts/editorial-utils.mjs';
+import {parseJsonAnswer,validateArticle,validateReview,renderArticle,countWords,validateDailyCard,parseGenerationEnvelope,experienceRoute,affiliateSearchUrl,pickDailyCard,buildDraftEnvelope,pickBrief} from '../scripts/editorial-utils.mjs';
 const paragraph='Escolha uma tarefa pequena para este momento e deixe o restante anotado. Você pode fechar uma janela que não usa, apoiar as mãos e observar o espaço ao redor. Quando quiser continuar, retome uma ação concreta sem exigir que a pausa tenha mudado tudo. Um intervalo simples também pode caber numa sala compartilhada e ser interrompido quando outra pessoa precisar de você.';
 const article={slug:'um-intervalo-possivel',title:'Um intervalo que cabe entre tarefas',description:'Uma proposta simples para marcar a transição entre atividades e escolher o próximo passo sem transformar uma pausa em outra obrigação.',category:'Rotina',lead:paragraph,sections:[{heading:'Comece com o que existe',paragraphs:[paragraph,paragraph]},{heading:'Deixe espaço para mudar',paragraphs:[paragraph,paragraph]},{heading:'Retome uma coisa pequena',paragraphs:[paragraph,paragraph]}],closing:paragraph,sourceIds:[],relatedExperience:'guide'};
 assert.ok(countWords([article.lead,...article.sections.flatMap(s=>s.paragraphs),article.closing].join(' '))>=450);
@@ -42,4 +42,25 @@ assert.equal(draft.dailyCard.experience, 'guia');
 assert.equal(draft.affiliateCategory, 'mascara');
 assert.ok(!('dailyCard' in draft.article), 'article permanece com as 9 chaves');
 assert.deepEqual(Object.keys(draft).sort(), ['affiliateCategory','article','brief','createdAt','dailyCard','date','promptVersion','review','routing','status']);
+// pickBrief: seleção por camadas (data exata > janela sazonal > dia da semana > evergreen)
+const cal = [
+  {id:'natal', topic:'t', angle:'a', category:'Rituais', relatedExperience:'guide', sourceIds:[], season:{start:'12-01', end:'12-31'}},
+  {id:'virada', topic:'t', angle:'a', category:'Rituais', relatedExperience:'guide', sourceIds:[], dates:['2026-12-31']},
+  {id:'segunda', topic:'t', angle:'a', category:'Foco', relatedExperience:'focus', sourceIds:[], weekdays:[1]},
+  {id:'evergreen', topic:'t', angle:'a', category:'Rituais', relatedExperience:'guide', sourceIds:[]},
+];
+assert.equal(pickBrief(cal, {date:'2026-12-31', usedIds:new Set()}).id, 'virada', 'data exata vence tudo');
+assert.equal(pickBrief(cal, {date:'2026-12-15', usedIds:new Set()}).id, 'natal', 'janela sazonal vence evergreen');
+assert.equal(pickBrief(cal, {date:'2026-12-14', usedIds:new Set()}).id, 'natal', 'janela sazonal vence tema de dia da semana');
+assert.equal(pickBrief(cal, {date:'2027-01-04', usedIds:new Set()}).id, 'segunda', '2027-01-04 é segunda: tema de dia da semana vence evergreen');
+assert.equal(pickBrief(cal, {date:'2027-01-06', usedIds:new Set()}).id, 'evergreen', 'resto cai no evergreen');
+assert.equal(pickBrief(cal, {date:'2026-12-31', usedIds:new Set(['virada'])}).id, 'natal', 'usadas são puladas');
+assert.equal(pickBrief(cal, {date:'2026-12-31', usedIds:new Set(['virada','natal','segunda','evergreen'])}).id, 'virada', 'tudo usado: o processo roda sobre o calendário inteiro');
+const wrap = [{id:'reveillon', topic:'t', angle:'a', category:'Rituais', relatedExperience:'guide', sourceIds:[], season:{start:'12-20', end:'01-05'}}];
+assert.equal(pickBrief(wrap, {date:'2026-01-02', usedIds:new Set()}).id, 'reveillon', 'janela com wrap de virada de ano');
+assert.equal(pickBrief(wrap, {date:'2026-01-06', usedIds:new Set()}).id, 'reveillon', 'fora da janela, única pauta disponível ainda assim é escolhida');
+const dois = [{id:'e1', topic:'t', angle:'a', category:'Rituais', relatedExperience:'guide', sourceIds:[]},{id:'e2', topic:'t', angle:'a', category:'Rituais', relatedExperience:'guide', sourceIds:[]}];
+assert.equal(pickBrief(dois, {date:'2026-12-15', usedIds:new Set()}).id, 'e1', 'empate determinístico: epochDay % n');
+assert.equal(pickBrief(dois, {date:'2026-12-16', usedIds:new Set()}).id, 'e2', 'empate determinístico muda com o dia');
+assert.throws(() => pickBrief(cal, {date:'2026-13-99', usedIds:new Set()}), /data válida/, 'data inválida deve falhar');
 console.log('Editorial: fallback malformado, HTML, fontes inventadas, títulos repetidos, parecer contraditório e card do dia bloqueados quando fora do contrato.');

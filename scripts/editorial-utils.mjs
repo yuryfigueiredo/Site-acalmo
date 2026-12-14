@@ -64,6 +64,26 @@ export function parseGenerationEnvelope(value){
   if(!AFFILIATE_CATEGORIES.includes(value.affiliateCategory))throw new Error('Categoria de afiliado inválida.');
   return {article:value.article,dailyCard:value.dailyCard,affiliateCategory:value.affiliateCategory};
 }
+export function pickBrief(calendar,{date,usedIds=new Set()}={}){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date||'')||Number.isNaN(Date.parse(date+'T12:00:00Z'))||new Date(date+'T12:00:00Z').toISOString().slice(0,10)!==date)throw new Error('Informe uma data válida em YYYY-MM-DD.');
+  const day=date.slice(5),epochDay=Math.floor(Date.parse(date+'T12:00:00Z')/86400000),weekday=(new Date(date+'T12:00:00Z').getUTCDay()+6)%7+1;
+  const inSeason=season=>{if(!season||typeof season.start!=='string'||typeof season.end!=='string')return false;return season.start<=season.end?(day>=season.start&&day<=season.end):(day>=season.start||day<=season.end);};
+  const tiers=[
+    brief=>Array.isArray(brief.dates)&&brief.dates.includes(date),
+    brief=>inSeason(brief.season)&&(!Array.isArray(brief.weekdays)||brief.weekdays.includes(weekday)),
+    brief=>Array.isArray(brief.weekdays)&&brief.weekdays.includes(weekday),
+    brief=>!Array.isArray(brief.dates)&&!brief.season&&!Array.isArray(brief.weekdays),
+  ];
+  const pickFrom=list=>list[epochDay%list.length];
+  const run=list=>{
+    const usable=list.filter(brief=>!usedIds.has(brief?.id));
+    const candidates=usable.length?usable:list;
+    for(const matches of tiers){const pool=candidates.filter(brief=>matches(brief));if(pool.length)return pickFrom(pool);}
+    return pickFrom(candidates);
+  };
+  return run(Array.isArray(calendar)?calendar.filter(Boolean):[]);
+}
+
 export function experienceRoute(experience){
   const route=EXPERIENCE_ROUTES[experience];
   if(!route)throw new Error('Experiência desconhecida: '+experience);

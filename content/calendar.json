@@ -142,5 +142,149 @@
     "category": "Ambientes",
     "relatedExperience": "sounds",
     "sourceIds": []
+  },
+  {
+    "id": "compras-natal",
+    "topic": "Fazer as compras de Natal sem perder a calma",
+    "angle": "Transformar a lista de presentes em poucas decisões visíveis: quem recebe, quanto tempo existe e o que comprar primeiro. Oferecer alternativas para lojas cheias, compras online e a escolha de não trocar presentes este ano, sem transformar a lista em mais uma cobrança.",
+    "category": "Rituais",
+    "relatedExperience": "guide",
+    "sourceIds": [],
+    "season": { "start": "12-05", "end": "12-24" }
+  },
+  {
+    "id": "ano-que-espera",
+    "topic": "Deixar o que não foi feito este ano esperar",
+    "angle": "Separar o que ainda cabe em dezembro do que pode passar para o próximo ano sem cerimônia. Escrever as pendências em uma página, marcar uma única para retomar e guardar as outras, sem inventar dívida moral com o próprio calendário.",
+    "category": "Escrita",
+    "relatedExperience": "journal",
+    "sourceIds": [],
+    "season": { "start": "12-15", "end": "12-31" }
+  },
+  {
+    "id": "festa-com-gente",
+    "topic": "Chegar a uma festa com gente demais",
+    "angle": "Preparar a chegada e a saída antes de sair de casa: quanto tempo ficar, onde descansar entre conversas e como pedir um intervalo discreto. Serve tanto para quem gosta da festa quanto para quem vai só cumprir presença, sem transformar a noite em teste de sociabilidade.",
+    "category": "Pausas",
+    "relatedExperience": "guide",
+    "sourceIds": [],
+    "season": { "start": "12-18", "end": "01-02" }
+  },
+  {
+    "id": "lista-nao-feita",
+    "topic": "Reler a lista do que não foi feito",
+    "angle": "Encarar a lista antiga como informação, não como veredito: o que continua valendo, o que mudou de forma e o que pode ser riscado. Terminar a releitura com uma ação pequena ou com a decisão de guardar a lista, sem promessas de produtividade nova.",
+    "category": "Escrita",
+    "relatedExperience": "journal",
+    "sourceIds": [],
+    "season": { "start": "12-01", "end": "12-31" }
+  },
+  {
+    "id": "virada-do-ano",
+    "topic": "Passar a virada do ano sem cerimônia obrigatória",
+    "angle": "Escolher o que fazer na virada entre ficar em casa, sair cedo ou dormir antes da meia-noite, sem tratar a data como prova de como foi o ano. Um ritual curto de encerramento para quem quiser, e licença plena para quem não quiser nada.",
+    "category": "Rituais",
+    "relatedExperience": "guide",
+    "sourceIds": [],
+    "season": { "start": "12-31", "end": "01-01" }
+  },
+  {
+    "id": "presentes-nao-coisas",
+    "topic": "Escolher presentes que não são coisas",
+    "angle": "Listar alternativas que cabem no orçamento e no tempo: um combinado, uma ajuda concreta, uma visita ou nada. Ajudar a oferecer sem culpa e a recusar presentes demais, sem desvalorizar quem gosta de dar objetos.",
+    "category": "Rituais",
+    "relatedExperience": "guide",
+    "sourceIds": [],
+    "season": { "start": "12-01", "end": "12-24" }
+  },
+  {
+    "id": "luz-barulho-festas",
+    "topic": "Ajustar a luz e o barulho nas festas de fim de ano",
+    "angle": "Organizar o ambiente que a pessoa pode controlar: lâmpada mais baixa, música em volume confortável e um canto mais quieto para descansar. Aceitar que o barulho dos outros não se resolve na pausa e cuidar do que for possível.",
+    "category": "Ambientes",
+    "relatedExperience": "sounds",
+    "sourceIds": [],
+    "season": { "start": "12-20", "end": "01-05" }
+  },
+  {
+    "id": "dezembro-sem-pressa",
+    "topic": "Dezembro sem pressa de resolver a vida",
+    "angle": "Reduzir a lista de pendências para o que realmente precisa terminar antes do recesso. Marcar o resto para janeiro ou para depois, e usar o tempo liberado em uma pausa curta, sem prometer que o ano terminará em ordem.",
+    "category": "Foco",
+    "relatedExperience": "focus",
+    "sourceIds": [],
+    "season": { "start": "12-01", "end": "12-31" }
+  },
+  {
+    "id": "recomecar-sem-promessa",
+    "topic": "Recomeçar o ano sem prometer uma vida nova",
+    "angle": "Voltar a uma prática antiga na versão menor, sem transformar janeiro em projeto de transformação. Escolher um único hábito de volta e uma data para rever, sem planos de doze meses nem listas de resoluções.",
+    "category": "Rituais",
+    "relatedExperience": "guide",
+    "sourceIds": [],
+    "season": { "start": "01-01", "end": "01-31" }
+  },
+  {
+    "id": "trabalho-de-volta",
+    "topic": "Voltar ao trabalho sem consumir as férias em ansiedade",
+    "angle": "Preparar os dois primeiros dias com uma lista curta do que retomar e do que deixar para a semana seguinte. Abrir o expediente com uma única tarefa concreta e um horário para parar, sem tentar compensar os dias parados.",
+    "category": "Foco",
+    "relatedExperience": "focus",
+    "sourceIds": [],
+    "season": { "start": "01-01", "end": "01-31" }
+  },
+  {
+    "id": "janeiro-so-um-mes",
+    "topic": "Lembrar que janeiro é só um mês",
+    "angle": "Desfazer o peso de começar o ano perfeito: o que já atrasou pode atrasar mais um pouco. Registrar pequenas retomadas reais em vez de comparar com planos de réveillon, com a ideia estoica de cuidar do que está ao alcance.",
+    "category": "Escrita",
+    "relatedExperience": "journal",
+    "sourceIds": [],
+    "season": { "start": "01-01", "end": "01-31" }
+  },
+  {
+    "id": "ajustar-sono-sem-culpa",
+    "topic": "Ajustar o sono depois das férias sem culpa",
+    "angle": "Aproximar o horário de dormir em pequenos passos, começar pelo horário de acordar e proteger os minutos antes de deitar. Adaptar para quem trabalha em turnos ou tem filhos pequenos, sem falar em hormônios e sem prometer noites perfeitas.",
+    "category": "Pausas",
+    "relatedExperience": "sounds",
+    "sourceIds": [],
+    "season": { "start": "01-01", "end": "01-31" }
+  },
+  {
+    "id": "segunda-lista-curta",
+    "topic": "Começar a semana com uma lista curta",
+    "angle": "Escolher três itens para a segunda e deixar o resto fora do campo de visão. A primeira ação deve caber em dez minutos, e a lista pode ser reescrita depois sem cerimônia.",
+    "category": "Foco",
+    "relatedExperience": "focus",
+    "sourceIds": [],
+    "weekdays": [1]
+  },
+  {
+    "id": "segunda-recomeco-pequeno",
+    "topic": "Retomar um ritual pequeno na segunda-feira",
+    "angle": "Usar o começo da semana para voltar a uma prática simples já conhecida, na menor versão que existir. Não compensar semanas paradas nem prometer consistência; o combinado é só com a segunda que existe.",
+    "category": "Rituais",
+    "relatedExperience": "guide",
+    "sourceIds": [],
+    "weekdays": [1]
+  },
+  {
+    "id": "sexta-fechar-janelas",
+    "topic": "Fechar as abertas do trabalho na sexta-feira",
+    "angle": "Antes de encerrar, anotar onde cada tarefa parou e qual é o próximo passo, e só então fechar os programas. Para quem trabalha no fim de semana, fazer o mesmo no último turno da sequência, sem prometer desligar a mente.",
+    "category": "Foco",
+    "relatedExperience": "focus",
+    "sourceIds": [],
+    "weekdays": [5]
+  },
+  {
+    "id": "sexta-pausa-longa",
+    "topic": "Usar a sexta para uma pausa um pouco maior",
+    "angle": "Reservar dez minutos no fim da tarde para uma pausa sem tela, com som, silêncio ou escrita. Ajustar para quem tem compromisso à noite e reduzir para dois minutos se necessário; o ritual continua valendo.",
+    "category": "Pausas",
+    "relatedExperience": "breathing",
+    "sourceIds": [],
+    "weekdays": [5]
   }
 ]
