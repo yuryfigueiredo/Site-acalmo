@@ -13,7 +13,7 @@ const dist = join(root, 'dist');
 const assets = join(root, 'src', 'assets');
 const base = process.argv[2] || 'http://127.0.0.1:4173';
 
-const groups = ['sons', 'respiracao', 'foco', 'leituras'];
+const groups = ['sons', 'respiracao', 'foco', 'leituras', 'hoje'];
 const meta = (html, property) => html.match(new RegExp(`<meta property="og:${property}" content="([^"]*)"`))?.[1] || '';
 const unescape = value => value.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'");
 const kickerOf = html => html.match(/class="tool-kicker">([^<]*)</)?.[1] || html.match(/class="section-kicker"[^>]*>([^<]*)</)?.[1] || 'Acalmo';
@@ -69,12 +69,30 @@ html,body{width:1200px;height:630px;margin:0;padding:0;overflow:hidden}
 
 const strip = value => value.replace(/<br\s*\/?>/g, ' ').replace(/<[^>]*>/g, '').trim();
 
+// O cartão de /hoje/ é retrato (1080x1350) como o PNG do botão Salvar imagem, e a copy sai do
+// bloco do dia da página construída — ele nunca descola do que a pessoa lê.
+function hojeDocument({ kicker, phrase, ritual }) {
+  return `<!doctype html><html lang="pt-BR" data-theme="light"><head><meta charset="utf-8"><title>cartao hoje</title>
+<link rel="preload" href="/assets/acalmo-serif-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/style.css">
+<style>
+html,body{width:1080px;height:1350px;margin:0;padding:0;overflow:hidden;background:var(--surface)}
+.hoje-card{position:relative;width:1080px;height:1350px;display:flex;flex-direction:column;justify-content:center;padding:0 96px;box-sizing:border-box}
+.hoje-kicker{margin:0 0 28px;font-size:24px;letter-spacing:.09em;color:var(--muted)}
+.hoje-phrase{margin:0;max-width:890px;font-family:var(--serif);font-weight:400;font-size:84px;line-height:1.12;color:var(--ink);letter-spacing:-.01em}
+.hoje-ritual{margin:36px 0 0;max-width:820px;font-size:30px;line-height:1.5;color:var(--muted)}
+.hoje-mark{position:absolute;left:96px;bottom:72px;display:flex;align-items:baseline;gap:18px}
+.hoje-mark span:first-child{font-family:var(--serif);font-size:40px;color:var(--green)}
+.hoje-mark span:last-child{font-size:20px;color:var(--muted)}
+</style></head><body><div class="hoje-card"><p class="hoje-kicker">${kicker}</p><h1 class="hoje-phrase">${phrase}</h1>${ritual ? `<p class="hoje-ritual">${ritual}</p>` : ''}<p class="hoje-mark"><span>acalmo.</span><span>acalmo.com.br</span></p></div></body></html>`;
+}
+
 await mkdir(join(dist, 'cards'), { recursive: true });
 await mkdir(assets, { recursive: true });
 
-const shoot = (page, out) => spawnSync(process.execPath, [
+const shoot = (page, out, { width = 1200, height = 630 } = {}) => spawnSync(process.execPath, [
   join(root, 'scripts', 'shoot.mjs'), `${base}/cards/${basename(page, '.html')}.html`,
-  '--out', out, '--width', '1200', '--height', '630', '--dpr', '1',
+  '--out', out, '--width', String(width), '--height', String(height), '--dpr', '1',
   '--format', 'jpeg', '--quality', '88', '--wait', '1800', '--settle', '700',
 ], { stdio: 'inherit' });
 
@@ -97,20 +115,33 @@ made.push(COVER_IMAGE);
 for (const group of groups) {
   const dir = join(dist, group);
   if (!existsSync(dir)) continue;
-  for (const name of readdirSync(dir)) {
+  // /hoje/ é uma página só em rota limpa; os outros grupos têm um diretório por página.
+  const names = group === 'hoje' ? [''] : readdirSync(dir);
+  for (const name of names) {
+    const route = group === 'hoje' ? '/hoje/' : `/${group}/${name}/`;
     const file = join(dir, name, 'index.html');
     if (!existsSync(file)) continue;
     const html = await readFile(file, 'utf8');
     const title = unescape(meta(html, 'title')).replace(/ — Acalmo$/, '');
     const description = unescape(meta(html, 'description'));
-    if (!title || !description) { console.error(`sem og em ${group}/${name}`); continue; }
-    const slug = `${group}-${name}`;
+    if (!title || !description) { console.error(`sem og em ${route}`); continue; }
+    const slug = group === 'hoje' ? 'hoje' : `${group}-${name}`;
     const page = join(dist, 'cards', `${slug}.html`);
-    await writeFile(page, cardDocument({ title, description, kicker: unescape(kickerOf(html)), scene: sceneOf(html) }));
+    let size;
+    if (group === 'hoje') {
+      const phrase = (html.match(/<blockquote id="daily-quote">([^<]*)</) || [])[1]?.trim() || '';
+      const ritual = (html.match(/data-ritual="([^"]*)"/) || [])[1] || '';
+      const kicker = (html.match(/id="quote-heading">([^<]*)</) || [])[1] || 'Acalmo';
+      if (!phrase) { console.error('sem bloco do dia em /hoje/'); continue; }
+      await writeFile(page, hojeDocument({ kicker, phrase, ritual }));
+      size = { width: 1080, height: 1350 };
+    } else {
+      await writeFile(page, cardDocument({ title, description, kicker: unescape(kickerOf(html)), scene: sceneOf(html) }));
+    }
     // The same mapping the page generators use, so a card can never be written under one
     // name and referenced under another.
-    const out = join(assets, shareImageFile(`/${group}/${name}/`));
-    const run = shoot(page, out);
+    const out = join(assets, shareImageFile(route));
+    const run = shoot(page, out, size);
     if (run.status !== 0) throw new Error(`cartao falhou: ${slug}`);
     made.push(basename(out));
   }

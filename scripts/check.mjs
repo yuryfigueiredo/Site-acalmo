@@ -52,7 +52,9 @@ for (const [file, text] of indexable) {
   }
   if (article) readings++;
 }
-assert.equal(cards, 8, 'a espera eram 8 cartões próprios');
+// og-hoje.jpg é best-effort (gerado só com Chrome local): quando existe, /hoje/ vira o nono cartão próprio.
+const hojeCard = await stat(path.join(root, 'assets', 'og-hoje.jpg')).then(() => 1, () => 0);
+assert.equal(cards, 8 + hojeCard, hojeCard ? 'com og-hoje.jpg a espera eram 9 cartões próprios' : 'a espera eram 8 cartões próprios');
 
 // Feed Atom: o leitor não executa nada do site, então cada endereço precisa sair absoluto e
 // cada entrada precisa ter o mínimo para abrir sozinha (título, link, id e data).
