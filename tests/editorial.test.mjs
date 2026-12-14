@@ -28,6 +28,13 @@ assert.throws(() => parseGenerationEnvelope({article:art, dailyCard:{phrase:'Uma
 assert.equal(experienceRoute('respiracao-4-7-8'), '/respiracao/4-7-8/');
 assert.equal(affiliateSearchUrl('caderno').includes('tag=abcinvestimen-20'), true);
 assert.equal(affiliateSearchUrl('nenhuma'), null);
+// Callout de afiliado: só quando a categoria pede, com o aviso padrão do site.
+const affHtml = renderArticle(art, {}, {affiliateCategory:'mascara'});
+assert.ok(affHtml.includes('tag=abcinvestimen-20'));
+assert.ok(affHtml.includes('não apresentamos esses itens como produtos testados por nós'));
+assert.ok(affHtml.includes('rel="sponsored noopener noreferrer"'));
+assert.equal(renderArticle(art, {}, {affiliateCategory:'nenhuma'}).includes('amazon.com.br'), false);
+assert.equal(renderArticle(art, []).includes('amazon.com.br'), false, 'sem terceiro argumento não há callout');
 const rec = (slug, publishedAt, card) => ({status:'published', publishedAt, article:{slug, title:'Título '+slug}, dailyCard:card});
 const cardA = {phrase:'Frase A longa o bastante para passar.', ritual:'Ritual A', experience:'guia'};
 assert.deepEqual(pickDailyCard([rec('antigo','2026-12-01',cardA)], '2026-12-14').slug, 'antigo', 'dia vazio usa a última pausa');

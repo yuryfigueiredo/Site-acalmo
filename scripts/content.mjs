@@ -115,7 +115,7 @@ for(const file of (await readdir(postsDirectory)).filter(name=>name.endsWith('.j
   const issues=validateArticle(record.article,{allowedSourceIds:sourceRegistry.map(source=>source.id)});
   if(issues.length)throw new Error('Artigo aprovado contém problemas: '+file+' '+issues.join(' '));
   publishedRecords.push(record);
-  entries.push({route:'/blog/'+record.article.slug+'/',title:record.article.title,description:record.article.description,category:record.article.category,publishedAt:record.publishedAt,content:renderArticle(record.article,sourceRegistry)});
+  entries.push({route:'/blog/'+record.article.slug+'/',title:record.article.title,description:record.article.description,category:record.article.category,publishedAt:record.publishedAt,content:renderArticle(record.article,sourceRegistry,{affiliateCategory:record.affiliateCategory})});
 }
 const dailyCard=pickDailyCard(publishedRecords,dateToday);
 const dailyDateLabel=dailyCard?new Intl.DateTimeFormat('pt-BR',{dateStyle:'long',timeZone:'America/Sao_Paulo'}).format(new Date(dailyCard.date+'T12:00:00-03:00')):'';
