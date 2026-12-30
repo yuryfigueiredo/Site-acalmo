@@ -11,10 +11,13 @@ jobs:
   indexnow:
     runs-on: ubuntu-latest
     steps:
+      - name: Wait for Vercel deploy on push
+        if: github.event_name == 'push'
+        run: sleep 60
       - name: Submit recent URLs to IndexNow
         uses: bojieyang/indexnow-action@v3
         with:
           sitemap-location: 'https://www.acalmo.com.br/sitemap.xml'
           key: ${{ secrets.INDEXNOW_KEY }}
           since: 1
-          since-unit: days
+          since-unit: day
