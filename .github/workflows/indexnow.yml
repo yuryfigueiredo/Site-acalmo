@@ -1,0 +1,20 @@
+﻿name: IndexNow Submit
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '0 6 * * *'
+  workflow_dispatch:
+
+jobs:
+  indexnow:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Submit recent URLs to IndexNow
+        uses: bojieyang/indexnow-action@v3
+        with:
+          sitemap-location: 'https://www.acalmo.com.br/sitemap.xml'
+          key: ${{ secrets.INDEXNOW_KEY }}
+          since: 1
+          since-unit: days
